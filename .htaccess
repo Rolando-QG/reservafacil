@@ -1,0 +1,26 @@
+# ReservaFácil - enrutamiento del front controller
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /reservafacil/
+
+    # Bloqueo el acceso directo a carpetas y ficheros internos
+    RewriteRule ^(src|controllers|views|database)(/|$) - [F,L]
+    RewriteRule ^config\.php$ - [F,L]
+
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Cabeceras de seguridad
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+<FilesMatch "\.(env|sql|md|log)$">
+    Require all denied
+</FilesMatch>
