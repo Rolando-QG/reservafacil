@@ -167,4 +167,4 @@ Resultado: **27 / 27 correctas**.
 | Ludwin Andre Olivares Torres | 71992304 |
 | James Alexander Durand Mercado | 74362489 |
 
-Docente: **Flores Ramos Adiel** · Entrega: PA02 — Diseño y planificación.
+Docente: **RIOS CASSANA OSCAR EDGARDO** · Entrega: Producto Final — Diseño y planificación.
