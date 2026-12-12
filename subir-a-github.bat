@@ -7,10 +7,10 @@ git add .
 
 set "mensaje=Actualizacion automatica %date% %time%"
 echo Guardando commit: %mensaje%
+git pull
 git commit -m "%mensaje%"
 
 echo Subiendo a GitHub...
-git pull
 git push origin main
 
 echo.

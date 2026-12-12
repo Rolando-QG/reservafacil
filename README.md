@@ -227,4 +227,8 @@ Resultado: **27 / 27 (HU) + nuevas funciones sin fallos**, sin errores de consol
 | Ludwin Andre Olivares Torres | 71992304 |
 | James Alexander Durand Mercado | 74362489 |
 
+<<<<<<< HEAD
 Docente: **RIOS CASSANA OSCAR EDGARDO** · Entrega: Producto Final — Diseño y planificación.
+=======
+Docente: **OSCAR EDGARDO RIOS CASSANA** · Entrega: Producto Final — Diseño y planificación.
+>>>>>>> e8216fc44d72ef1cea681b59c00fe3ffbae6a668
