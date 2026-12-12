@@ -33,7 +33,4 @@
         Tras <?= LOGIN_MAX_INTENTOS ?> intentos fallidos el formulario se bloquea <?= LOGIN_BLOQUEO_MIN ?> minutos
     </div>
 
-    <div class="auth-demo">
-        <strong>Demo:</strong> admin@barberia.pe · Admin1234
-    </div>
 </div>
