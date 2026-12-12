@@ -326,6 +326,13 @@ select.input{appearance:none;
 .portal-marca{font-size:20px;font-weight:700}
 .portal-sub{font-size:12.5px;color:var(--sec);margin-top:3px}
 .portal-cta{font-size:13px;font-weight:600}
+.portal-acciones{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.portal-acc{
+    font-size:13px;font-weight:700;color:var(--azul);
+    border:1px solid var(--azul-claro);background:var(--azul-muy-claro);
+    padding:8px 14px;border-radius:var(--radio);white-space:nowrap
+}
+.portal-acc:hover{background:var(--azul-claro);text-decoration:none}
 .portal-main{max-width:1180px;margin:0 auto;padding:26px 24px 120px}
 .portal-foot{
     border-top:1px solid var(--borde-claro);background:var(--blanco);

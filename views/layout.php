@@ -78,7 +78,10 @@ $negocioSesion = Auth::negocio();
             <div class="portal-marca"><?= e((string)View::get('negocioPortal', $titulo ?? APP_NAME)) ?></div>
             <div class="portal-sub"><?= e((string)View::get('negocioInfo', '')) ?></div>
         </div>
-        <a class="portal-cta" href="<?= url('registro') ?>">¿Tienes un negocio? Regístrate</a>
+        <nav class="portal-acciones">
+            <a class="portal-acc" href="<?= url('login') ?>">Iniciar sesión</a>
+            <a class="portal-cta" href="<?= url('registro') ?>">¿Tienes un negocio? Regístrate</a>
+        </nav>
     </div>
 </header>
 <main class="portal-main">
