@@ -144,7 +144,70 @@ if (count($horarios) >= 2) {
 
             <button class="btn btn-primary btn-block" type="submit">Guardar disponibilidad</button>
 
-            <p class="side-note">Los bloqueos puntuales (feriados, descansos) llegarán en el Sprint 2.</p>
+            <p class="side-note">Los días bloqueados (feriados, vacaciones) se configuran más abajo.</p>
         </div>
     </div>
 </form>
+
+<!-- ------------------------------------------------- Bloqueos / feriados -->
+<div class="panel panel-bloqueos">
+    <div class="panel-head">
+        <h2 class="panel-title">Días bloqueados</h2>
+        <span class="panel-meta">feriados, vacaciones o descansos: esos días no aceptan reservas</span>
+    </div>
+
+    <form method="post" action="<?= url('admin/bloqueos') ?>" class="form form-bloqueo">
+        <?= csrf_field() ?>
+        <div class="grid-bloqueo">
+            <label class="field">
+                <span class="field-label">Motivo <b>*</b></span>
+                <input class="input" type="text" name="titulo" maxlength="80" required
+                       placeholder="Ej. Fiestas patrias"
+                       value="<?= e(old('titulo')) ?>">
+            </label>
+            <label class="field">
+                <span class="field-label">Desde <b>*</b></span>
+                <input class="input" type="date" name="fecha_desde" required
+                       value="<?= e(old('fecha_desde')) ?>">
+            </label>
+            <label class="field">
+                <span class="field-label">Hasta <b>*</b></span>
+                <input class="input" type="date" name="fecha_fin" required
+                       value="<?= e(old('fecha_fin')) ?>">
+            </label>
+            <div class="campo-accion">
+                <button class="btn btn-primary" type="submit">Bloquear días</button>
+            </div>
+        </div>
+    </form>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Motivo</th>
+                <th>Desde</th>
+                <th>Hasta</th>
+                <th class="col-acc">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if (!$bloqueos): ?>
+                <tr><td colspan="4" class="table-empty">No hay días bloqueados. Tu agenda está abierta todo el año.</td></tr>
+            <?php endif; ?>
+            <?php foreach ($bloqueos as $b): ?>
+            <tr>
+                <td><strong class="cell-nombre"><?= e($b['titulo']) ?></strong></td>
+                <td><?= e(fecha_corta((string)$b['desde'])) ?></td>
+                <td><?= e(fecha_corta((string)$b['hasta'])) ?></td>
+                <td class="col-acc">
+                    <form class="form-inline" method="post" action="<?= url('admin/bloqueos/' . (int)$b['id_bloqueo'] . '/eliminar') ?>"
+                          data-confirmar="¿Eliminar el bloqueo “<?= e($b['titulo']) ?>”?">
+                        <?= csrf_field() ?>
+                        <button class="link link-red" type="submit">Eliminar</button>
+                    </form>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>

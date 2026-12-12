@@ -43,6 +43,9 @@ $ruta = rawurldecode($ruta);
 if (BASE_PATH !== '' && str_starts_with($ruta, BASE_PATH)) {
     $ruta = substr($ruta, strlen(BASE_PATH));
 }
+// Se ignora el script de entrada: /reservafacil/index.php y /reservafacil/index.php/login
+// deben resolver a / y /login (evita el 404 al entrar por index.php).
+$ruta = preg_replace('#^/?index\.php(?=/|$)#', '', $ruta) ?? $ruta;
 $ruta = '/' . trim($ruta, '/');
 if ($ruta !== '/') {
     $ruta = rtrim($ruta, '/');
@@ -142,6 +145,53 @@ try {
             AdminController::cambiarEstadoCita();
         }
         AdminController::citas();
+        return;
+    }
+
+    if ($ruta === '/admin/usuarios') {
+        if ($metodo === 'POST') {
+            AdminController::guardarUsuario();
+        }
+        AdminController::usuarios();
+        return;
+    }
+
+    if (preg_match('#^/admin/usuarios/(\d+)/(editar|password|alternar|eliminar)$#', $ruta, $m) && $metodo === 'POST') {
+        $id = (int)$m[1];
+        match ($m[2]) {
+            'editar'   => AdminController::guardarUsuario($id),
+            'password' => AdminController::passwordUsuario($id),
+            'alternar' => AdminController::alternarUsuario($id),
+            'eliminar' => AdminController::eliminarUsuario($id),
+        };
+        return;
+    }
+
+    if ($ruta === '/admin/reportes' && $metodo === 'GET') {
+        AdminController::reportes();
+        return;
+    }
+
+    if ($ruta === '/admin/reportes/citas.csv' && $metodo === 'GET') {
+        AdminController::exportarCitas();
+        return;
+    }
+
+    if ($ruta === '/admin/configuracion') {
+        if ($metodo === 'POST') {
+            AdminController::guardarConfiguracion();
+        }
+        AdminController::configuracion();
+        return;
+    }
+
+    if ($ruta === '/admin/bloqueos' && $metodo === 'POST') {
+        AdminController::guardarBloqueo();
+        return;
+    }
+
+    if (preg_match('#^/admin/bloqueos/(\d+)/eliminar$#', $ruta, $m) && $metodo === 'POST') {
+        AdminController::eliminarBloqueo((int)$m[1]);
         return;
     }
 

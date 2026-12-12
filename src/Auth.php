@@ -43,9 +43,15 @@ final class Auth
             'rol'   => (string)$usuario['rol'],
         ];
 
+        // El negocio del usuario: es propietario (negocios.id_usuario) o está
+        // vinculado a él desde el panel (usuarios.id_negocio).
+        $idVinculado = isset($usuario['id_negocio']) && $usuario['id_negocio'] !== null
+            ? (int)$usuario['id_negocio']
+            : 0;
+
         $negocio = Database::one(
-            'SELECT id_negocio, nombre, slug FROM negocios WHERE id_usuario = ? LIMIT 1',
-            [(int)$usuario['id_usuario']]
+            'SELECT id_negocio, nombre, slug FROM negocios WHERE id_usuario = ? OR id_negocio = ? LIMIT 1',
+            [(int)$usuario['id_usuario'], $idVinculado]
         );
         $_SESSION['negocio'] = $negocio ? [
             'id'     => (int)$negocio['id_negocio'],

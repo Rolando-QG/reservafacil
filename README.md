@@ -6,6 +6,11 @@ El sistema permite a pequeños negocios de servicios (barberías, salones, clín
 catálogo, definir su disponibilidad y recibir **reservas en línea por parte de sus clientes**,
 con control de solapes, validación de datos y confirmación por código.
 
+El panel de administración incluye además **gestión de usuarios del equipo** (varias cuentas con
+acceso, alta/edición/baja y restablecimiento de contraseña), **reportes** con filtros de fechas y
+exportación a CSV, **configuración** del negocio y de los parámetros de reserva, y **días
+bloqueados** (feriados, vacaciones) en la disponibilidad.
+
 ---
 
 ## 1. Stack tecnológico
@@ -34,7 +39,14 @@ con control de solapes, validación de datos y confirmación por código.
 C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 -e "source C:/xampp/htdocs/reservafacil/database/schema.sql"
 ```
 
-> El script **elimina y recrea** la base de datos `reservafacil` con sus 8 tablas y datos de demostración.
+> El script **elimina y recrea** la base de datos `reservafacil` con sus 9 tablas y datos de demostración.
+
+> **Actualización desde una versión anterior:** si la base ya existe, aplicar los cambios
+> incrementales sin borrar datos:
+> ```powershell
+> C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 -e "source C:/xampp/htdocs/reservafacil/database/upgrade.sql"
+> ```
+> Agrega la columna `usuarios.id_negocio` (usuarios vinculados al negocio) y la tabla `ajustes`.
 
 5. Abrir en el navegador:
 
@@ -59,26 +71,29 @@ reservafacil/
 ├── config.php                 # Constantes: BD, zona horaria, reglas de negocio
 ├── controllers/               # Capa de aplicación
 │   ├── AuthController.php     #   HU-001  acceso y registro
-│   ├── AdminController.php    #   HU-001/002/003/004  panel
+│   ├── AdminController.php    #   HU-001/002/003/004 + usuarios, reportes, configuración, bloqueos
 │   ├── PortalController.php   #   HU-005/006/007  portal del cliente
 │   └── ApiController.php      #   GET /api/disponibilidad
 ├── src/                       # Capa de datos y servicios
 │   ├── Database.php           #   conexión PDO singleton + transacciones
-│   ├── Auth.php               #   login, roles, bloqueo por intentos (RNF-04)
+│   ├── Auth.php               #   login, roles, negocio por usuario, bloqueo por intentos (RNF-04)
 │   ├── Validator.php          #   matriz de validación en servidor
 │   ├── Availability.php       #   reglas de disponibilidad y anti-solape
 │   ├── View.php               #   render de vistas dentro del layout
-│   └── helpers.php            #   url(), e(), flash(), csrf(), formatos en español
+│   └── helpers.php            #   url(), e(), flash(), csrf(), ajustes(), formatos en español
 ├── views/                     # Capa de presentación
 │   ├── layout.php             #   maqueta: portal / auth / panel con sidebar
 │   ├── auth/ (login, registro)
-│   ├── admin/ (dashboard, servicios, disponibilidad, citas)
-│   ├── portal/ (negocio, confirmacion)
+│   ├── admin/ (dashboard, servicios, disponibilidad, citas,
+│   │           usuarios, reportes, configuracion)
+│   ├── portal/ (bienvenida, negocio, confirmacion)
 │   └── error/ (404, 500)
 ├── assets/
 │   ├── css/app.css            #   sistema de diseño (#1D4ED8, #F8FAFC, Inter, botones 44 px)
-│   └── js/app.js              #   asistente de reserva, matriz, modal, .ics
-└── database/schema.sql        #   DDL 3FN + datos de prueba (seed)
+│   └── js/app.js              #   asistente de reserva, matriz, modales, .ics
+└── database/
+    ├── schema.sql             #   DDL 3FN + datos de prueba (seed) — instalación nueva
+    └── upgrade.sql            #   migración incremental — instalación existente
 ```
 
 ---
@@ -100,6 +115,16 @@ reservafacil/
 | POST | `/admin/servicios/{id}/editar` · `/eliminar` | `AdminController` | HU-002 |
 | GET/POST | `/admin/disponibilidad` | `AdminController` | HU-003 |
 | GET/POST | `/admin/citas` | `AdminController` | HU-004 |
+| POST | `/admin/citas/{id}/estado` | `AdminController` | HU-004 |
+| GET/POST | `/admin/usuarios` | `AdminController::usuarios` · `guardarUsuario` | — |
+| POST | `/admin/usuarios/{id}/editar` · `/password` · `/alternar` · `/eliminar` | `AdminController` | — |
+| GET | `/admin/reportes` (`?desde=&hasta=`) | `AdminController::reportes` | — |
+| GET | `/admin/reportes/citas.csv` | `AdminController::exportarCitas` | — |
+| GET/POST | `/admin/configuracion` (`?seccion=`) | `AdminController::configuracion` · `guardarConfiguracion` | — |
+| POST | `/admin/bloqueos` · `/admin/bloqueos/{id}/eliminar` | `AdminController` | — |
+
+> Las rutas también funcionan prefijadas con `index.php` (p. ej.
+> `/reservafacil/index.php/admin`), que era el caso que devolvía **404** al inicio.
 
 ---
 
@@ -107,16 +132,22 @@ reservafacil/
 
 ```
 usuarios 1───∞ negocios 1───∞ servicios
-                    │ 1───∞ horarios_atencion
-                    │ 1───∞ bloqueos
-                    └──∞ citas ∞──1 clientes
+   │  ↑          │ 1───∞ horarios_atencion
+   │  └─ usuarios.id_negocio (cuentas del equipo vinculadas al negocio)
+   │             │ 1───∞ bloqueos
+   │             └──∞ citas ∞──1 clientes
+   └────────── (propietario: negocios.id_usuario)
+
 login_intentos (independiente, control de acceso)
+ajustes clave/valor (reserva_max_dias, slot_minutos — editables desde Configuración)
 ```
 
 * **Dependencias funcionales eliminadas:** los datos del cliente viven en `clientes`; `citas`
   solo guarda `id_cliente` (evita la dependencia transitiva *cita → email/teléfono del cliente*).
 * **Claves foráneas** en todas las relaciones y `CHECK` en rangos de tiempo.
-* **Rejilla de 30 minutos** (`SLOT_MINUTES`) y horizonte de reserva de 60 días (`RESERVA_MAX_DIAS`).
+* **Rejilla y horizonte de reserva** se leen de la tabla `ajustes` (`slot_minutos`,
+  `reserva_max_dias`), con respaldo en las constantes de `config.php`; se editan en
+  **Configuración** desde el panel.
 * **Pausa de almuerzo** modelada con dos filas por día en `horarios_atencion`
   (ej. `09:00–13:00` y `14:00–18:00`), lo que permite partir la atención sin lógica especial.
 
@@ -131,22 +162,51 @@ login_intentos (independiente, control de acceso)
   bloqueada `LOGIN_BLOQUEO_MIN` (15) minutos.
 * **Código de reserva:** `RSV-AAAA-000NN` generado con el `id_cita` (verificable en
   `/reserva/confirmacion/{codigo}`).
+* **Días bloqueados:** filas en `bloqueos` (fechas completas); al crear o editar una cita se
+  verifica dentro de la transacción que el día no esté bloqueado.
+* **Múltiples usuarios:** el propietario (`negocios.id_usuario`) y las cuentas del equipo
+  (`usuarios.id_negocio`) comparten el mismo panel; solo hay un propietario, que no puede
+  eliminarse ni desactivarse, y siempre debe quedar al menos un administrador activo.
+* **Exportación CSV:** separador `;` con BOM UTF-8 (abre directo en Excel), codificación
+  `charset=utf-8` para nombres con acentos.
 
 ---
 
-## 6. Pruebas ejecutadas
+## 6. Funcionalidades del panel
 
-Se cuenta con una suite de **27 pruebas de extremo a extremo** (HTTP + SQL) que valida:
-flujo completo de reserva, rechazo de solape, validación en servidor, aceptación de términos,
-login correcto e incorrecto, los 4 paneles del admin, CRUD de servicios (crear / precio inválido 422 / editar / eliminar),
-validación y guardado de disponibilidad, cambio de estado de cita, API de disponibilidad,
-registro de cuenta, pantalla de confirmación, 404 y limpieza de datos de prueba.
-
-Resultado: **27 / 27 correctas**.
+| Sección | Contenido |
+|---|---|
+| **Dashboard** | KPIs de hoy, pendientes, servicios activos y ocupación semanal + agenda de la semana |
+| **Servicios** | CRUD de servicios con precios y duración (HU-002) |
+| **Disponibilidad** | matriz semanal de horarios + pausas + **días bloqueados** (HU-003) |
+| **Citas** | filtros por estado/fecha y cambio de estado (HU-004) |
+| **Reportes** | rango de fechas (chips rápidos, máx. 365 días), citas por día/mes, estados, servicios más solicitados, top clientes, ingresos y **exportación CSV** |
+| **Usuarios** | alta, edición, activar/desactivar, restablecer contraseña y eliminar cuentas del equipo, con protecciones (no auto-baja, propietario intocable, ≥1 admin activo) |
+| **Configuración** | datos del negocio, parámetros de reserva (`reserva_max_dias`, `slot_minutos`), cuenta propia y cambio de contraseña |
 
 ---
 
-## 7. Seguridad implementada
+## 7. Pruebas ejecutadas
+
+Se cuenta con una suite de **pruebas de extremo a extremo** (HTTP + SQL) que valida:
+
+* **HU originales (27 pruebas):** flujo completo de reserva, rechazo de solape, validación en
+  servidor, aceptación de términos, login correcto e incorrecto, los paneles del admin, CRUD de
+  servicios, disponibilidad, cambio de estado de cita, API de disponibilidad, registro, 404 y
+  limpieza de datos.
+* **Funciones nuevas (≈60 verificaciones):** enrutamiento con `index.php` (el 404 original),
+  sidebar completo, todas las páginas del panel, reportes con rango propio y anual, export CSV,
+  CRUD de usuarios con IDs detectados dinámicamente, cambio de contraseña y login con la nueva,
+  activar/desactivar, protecciones de propietario y de cuenta propia, configuración (negocio,
+  ajustes persistidos y reflejados en el portal, slug inválido, cuenta propia, contraseña
+  incorrecta), bloqueos (crear, aparecer en el panel, rechazo en la API, eliminar), registro de
+  un segundo negocio con su propio propietario y regresión del flujo de reserva.
+
+Resultado: **27 / 27 (HU) + nuevas funciones sin fallos**, sin errores de consola ni de PHP.
+
+---
+
+## 8. Seguridad implementada
 
 * Contraseñas con `password_hash()` (bcrypt) y verificación con `password_verify()`.
 * Consultas 100 % preparadas (PDO) contra inyección SQL.
@@ -158,7 +218,7 @@ Resultado: **27 / 27 correctas**.
 
 ---
 
-## 8. Equipo
+## 9. Equipo
 
 | Integrante | DNI |
 |---|---|

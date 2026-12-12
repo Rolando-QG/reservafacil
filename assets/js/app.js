@@ -506,6 +506,148 @@
   }
 
   /* =======================================================================
+     USUARIOS DEL NEGOCIO (alta / edición / contraseña)
+     ======================================================================= */
+  var modalUsuario = $('#modal-usuario');
+  if (modalUsuario) {
+    var formUsuario = $('#form-usuario');
+
+    function pintarErroresUsuario(errores) {
+      $$('.field-error', formUsuario).forEach(function (s) { s.textContent = ''; });
+      $$('.input', formUsuario).forEach(function (i) { i.classList.remove('is-invalid'); });
+      Object.keys(errores).forEach(function (campo) {
+        var small = $('[data-error="' + campo + '"]', formUsuario);
+        if (small) small.textContent = errores[campo];
+        var input = document.getElementById('u-' + campo);
+        if (input) input.classList.add('is-invalid');
+      });
+    }
+
+    function abrirUsuario(datos) {
+      pintarErroresUsuario({});
+
+      $('#modal-usuario-titulo').textContent = datos && datos.id ? 'Editar usuario' : 'Nuevo usuario';
+      formUsuario.action = datos && datos.id
+        ? BASE + '/admin/usuarios/' + datos.id + '/editar'
+        : BASE + '/admin/usuarios';
+
+      $('#u-nombre').value = datos ? datos.nombre || '' : '';
+      $('#u-email').value  = datos ? datos.email || '' : '';
+      $('#u-password').value = '';
+      $('#u-password2').value = '';
+      $('#u-password').placeholder  = datos && datos.id ? 'Sin cambios' : '••••••••';
+      $('#u-password2').placeholder = datos && datos.id ? 'Sin cambios' : '••••••••';
+      $('#u-activo').checked = datos ? String(datos.activo) === '1' : true;
+
+      modalUsuario.hidden = false;
+      document.body.style.overflow = 'hidden';
+      setTimeout(function () { $('#u-nombre').focus(); }, 30);
+    }
+
+    function cerrarUsuario() {
+      modalUsuario.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    var btnNuevoUsuario = $('#btn-nuevo-usuario');
+    if (btnNuevoUsuario) {
+      btnNuevoUsuario.addEventListener('click', function () { abrirUsuario(null); });
+    }
+
+    $$('[data-editar-usuario]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        abrirUsuario({
+          id: btn.dataset.id,
+          nombre: btn.dataset.nombre,
+          email: btn.dataset.email,
+          activo: btn.dataset.activo
+        });
+      });
+    });
+
+    $$('[data-cerrar-usuario]').forEach(function (b) { b.addEventListener('click', cerrarUsuario); });
+    modalUsuario.addEventListener('click', function (ev) { if (ev.target === modalUsuario) cerrarUsuario(); });
+
+    formUsuario.addEventListener('submit', function (ev) {
+      var errores = {};
+      var nombre = $('#u-nombre').value.trim();
+      var email  = $('#u-email').value.trim();
+      var pass   = $('#u-password').value;
+      var pass2  = $('#u-password2').value;
+      var esEdicion = formUsuario.action.indexOf('/editar') !== -1;
+
+      if (!nombre) errores.nombre = 'El nombre es obligatorio.';
+      else if (!/^[A-Za-zÁÉÍÓÚÑáéíóúñ .'-]{3,80}$/.test(nombre)) errores.nombre = 'Ingresa un nombre válido (letras, 3 a 80 caracteres).';
+
+      if (!email) errores.email = 'El correo electrónico es obligatorio.';
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errores.email = 'El correo electrónico no es válido.';
+
+      if (!esEdicion || pass || pass2) {
+        if (!pass) errores.password = 'La contraseña es obligatoria.';
+        else if (pass.length < 8 || !/[A-Z]/.test(pass) || !/\d/.test(pass)) errores.password = 'Mínimo 8 caracteres, una mayúscula y un número.';
+        else if (pass !== pass2) errores.password = 'Las contraseñas no coinciden.';
+      }
+
+      if (Object.keys(errores).length) {
+        ev.preventDefault();
+        pintarErroresUsuario(errores);
+      }
+    });
+  }
+
+  /* ------------------------------------------- Modal de contraseña (usuarios) */
+  var modalPassword = $('#modal-password');
+  if (modalPassword) {
+    var formPassword = $('#form-password');
+
+    function cerrarPassword() {
+      modalPassword.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    $$('[data-password-usuario]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        $$('.field-error', formPassword).forEach(function (s) { s.textContent = ''; });
+        $$('.input', formPassword).forEach(function (i) { i.classList.remove('is-invalid'); });
+
+        formPassword.action = BASE + '/admin/usuarios/' + btn.dataset.id + '/password';
+        $('#p-nombre').textContent = btn.dataset.nombre;
+        $('#p-password').value = '';
+        $('#p-password2').value = '';
+
+        modalPassword.hidden = false;
+        document.body.style.overflow = 'hidden';
+        setTimeout(function () { $('#p-password').focus(); }, 30);
+      });
+    });
+
+    $$('[data-cerrar-password]').forEach(function (b) { b.addEventListener('click', cerrarPassword); });
+    modalPassword.addEventListener('click', function (ev) { if (ev.target === modalPassword) cerrarPassword(); });
+
+    formPassword.addEventListener('submit', function (ev) {
+      var pass  = $('#p-password').value;
+      var pass2 = $('#p-password2').value;
+      var small = $('[data-error="password"]', formPassword);
+      var input = $('#p-password');
+
+      if (small) small.textContent = '';
+      input.classList.remove('is-invalid');
+
+      if (pass.length < 8 || !/[A-Z]/.test(pass) || !/\d/.test(pass)) {
+        ev.preventDefault();
+        if (small) small.textContent = 'Mínimo 8 caracteres, una mayúscula y un número.';
+        input.classList.add('is-invalid');
+        return;
+      }
+      if (pass !== pass2) {
+        ev.preventDefault();
+        if (small) small.textContent = 'Las contraseñas no coinciden.';
+        $('#p-password2').classList.add('is-invalid');
+      }
+    });
+  }
+
+  /* =======================================================================
      Agregar al calendario (.ics)
      ======================================================================= */
   var btnCal = $('#btn-calendario');

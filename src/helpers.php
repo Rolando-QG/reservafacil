@@ -134,6 +134,40 @@ function soles(float|string $monto): string
     return 'S/ ' . number_format((float)$monto, 2, '.', ',');
 }
 
+/**
+ * Parámetros editables desde el panel (tabla `ajustes`).
+ * Si la tabla no existe (instalación anterior) se cae en las constantes de config.php.
+ */
+function ajustes(): array
+{
+    static $cache = null;
+    if ($cache === null) {
+        $cache = [];
+        try {
+            foreach (Database::all('SELECT clave, valor FROM ajustes') as $fila) {
+                $cache[(string)$fila['clave']] = (string)$fila['valor'];
+            }
+        } catch (Throwable $e) {
+            // Sin tabla de ajustes: se conservan los valores por defecto.
+        }
+    }
+    return $cache;
+}
+
+/** Lee un ajuste de texto con valor por defecto. */
+function ajuste(string $clave, string $defecto): string
+{
+    $valor = ajustes()[$clave] ?? '';
+    return $valor === '' ? $defecto : $valor;
+}
+
+/** Lee un ajuste numérico con valor por defecto. */
+function ajuste_int(string $clave, int $defecto): int
+{
+    $valor = ajuste($clave, (string)$defecto);
+    return ctype_digit(trim($valor)) ? (int)trim($valor) : $defecto;
+}
+
 /** Fecha larga en español: "jueves 19 de noviembre de 2026". */
 function fecha_larga(string $fecha): string
 {

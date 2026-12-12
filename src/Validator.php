@@ -118,10 +118,11 @@ final class Validator
         if (!$dt || $dt->format('Y-m-d') !== $v) {
             return $this->fail($field, 'Selecciona una fecha válida.');
         }
+        $dias = ajuste_int('reserva_max_dias', RESERVA_MAX_DIAS);
         $hoy = new DateTime(hoy());
-        $limite = (clone $hoy)->modify('+' . RESERVA_MAX_DIAS . ' days');
+        $limite = (clone $hoy)->modify('+' . $dias . ' days');
         if ($dt < $hoy || $dt > $limite) {
-            return $this->fail($field, 'Selecciona una fecha disponible dentro de los próximos ' . RESERVA_MAX_DIAS . ' días.');
+            return $this->fail($field, "Selecciona una fecha disponible dentro de los próximos $dias días.");
         }
         return $this;
     }

@@ -120,6 +120,10 @@ final class AuthController
 
             $pdo->prepare('INSERT INTO negocios (id_usuario, nombre, slug, telefono) VALUES (?, ?, ?, ?)')
                 ->execute([$idUsuario, $data['negocio'], $slug, $data['telefono']]);
+
+            // El propietario queda vinculado a su propio negocio (usuarios.id_negocio)
+            $pdo->prepare('UPDATE usuarios SET id_negocio = ? WHERE id_usuario = ?')
+                ->execute([(int)$pdo->lastInsertId(), $idUsuario]);
         });
 
         flash('success', 'Cuenta creada. Ahora inicia sesión para configurar tu negocio.');

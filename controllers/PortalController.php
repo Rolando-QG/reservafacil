@@ -4,12 +4,14 @@ declare(strict_types=1);
 /** Portal público de reservas del cliente (HU-005 y HU-006). */
 final class PortalController
 {
-    /** Portada: redirige al primer negocio publicado. */
+    /** Portada: redirige al primer negocio publicado (o a la bienvenida). */
     public static function inicio(): void
     {
         $negocio = Database::one('SELECT slug FROM negocios ORDER BY id_negocio LIMIT 1');
         if ($negocio === null) {
-            View::render('error/404', ['titulo' => 'Sin negocios publicados']);
+            View::share('negocioPortal', APP_NAME);
+            View::share('negocioInfo', 'Todavía no hay negocios publicados');
+            View::render('portal/bienvenida', ['titulo' => 'Bienvenido a ReservaFácil']);
             return;
         }
         redirect('negocio/' . $negocio['slug']);
@@ -37,7 +39,7 @@ final class PortalController
 
         // Días del horizonte de reserva con al menos un bloque de atención.
         $hoy       = new DateTime(hoy());
-        $horizonte = (clone $hoy)->modify('+' . RESERVA_MAX_DIAS . ' days');
+        $horizonte = (clone $hoy)->modify('+' . ajuste_int('reserva_max_dias', RESERVA_MAX_DIAS) . ' days');
         $dias      = Database::all(
             'SELECT DISTINCT dia_semana FROM horarios_atencion WHERE id_negocio = ?',
             [$idNegocio]
@@ -195,7 +197,7 @@ final class PortalController
         $negocio = Database::one('SELECT id_negocio FROM negocios WHERE slug = ?', [$slug]);
         if ($negocio === null) {
             flash('error', 'El negocio seleccionado no existe.');
-            redirect('login');
+            redirect('');
         }
         $idNegocio = (int)$negocio['id_negocio'];
 

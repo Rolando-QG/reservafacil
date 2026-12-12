@@ -15,6 +15,7 @@ CREATE TABLE usuarios (
   email         VARCHAR(100) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   rol           ENUM('admin','cliente') NOT NULL DEFAULT 'admin',
+  id_negocio    INT NULL,               -- usuarios adicionales del mismo negocio
   activo        TINYINT(1)   NOT NULL DEFAULT 1,
   creado_en     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
@@ -120,6 +121,22 @@ CREATE TABLE login_intentos (
   bloqueado_hasta  DATETIME NULL
 ) ENGINE=InnoDB;
 
+-- ------------------------------------------------------------
+-- 9. ajustes (parámetros editables desde el panel de configuración)
+-- ------------------------------------------------------------
+CREATE TABLE ajustes (
+  clave VARCHAR(40)  PRIMARY KEY,
+  valor VARCHAR(120) NOT NULL
+) ENGINE=InnoDB;
+
+INSERT INTO ajustes (clave, valor) VALUES
+  ('reserva_max_dias', '60'),
+  ('slot_minutos',     '30');
+
+-- Relación entre usuarios adicionales y el negocio al que pertenecen
+ALTER TABLE usuarios
+  ADD CONSTRAINT fk_usuario_negocio FOREIGN KEY (id_negocio) REFERENCES negocios(id_negocio) ON DELETE SET NULL;
+
 -- ============================================================
 -- DATOS DE PRUEBA
 -- ============================================================
@@ -131,6 +148,9 @@ INSERT INTO negocios (id_usuario, nombre, slug, descripcion, direccion, telefono
 (1, 'Barbería El Corte', 'barberia-el-corte',
  'Barbería de caballeros con más de 10 años de experiencia. Cortes, barbas y tratamientos.',
  'Av. Los Olivos 123, Trujillo', '987654321', 'contacto@barberiaelcorte.pe');
+
+-- El propietario queda vinculado a su negocio (los usuarios del panel usan esta misma columna)
+UPDATE usuarios SET id_negocio = 1 WHERE id_usuario = 1;
 
 INSERT INTO servicios (id_negocio, nombre, descripcion, duracion_min, precio, activo) VALUES
 (1, 'Corte de caballero', 'Corte clásico o moderno con acabado y peinado', 30, 25.00, 1),

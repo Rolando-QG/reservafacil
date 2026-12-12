@@ -58,7 +58,7 @@ $primero = $primero ?? null;
             <div class="panel">
                 <div class="panel-head">
                     <h2 class="panel-title">Selecciona la fecha</h2>
-                    <span class="panel-meta">Horizonte de <?= RESERVA_MAX_DIAS ?> días</span>
+                    <span class="panel-meta">Horizonte de <?= ajuste_int('reserva_max_dias', RESERVA_MAX_DIAS) ?> días</span>
                 </div>
 
                 <div class="calendarios">

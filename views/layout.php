@@ -8,6 +8,7 @@ $flashes = pull_flashes();
 
 $rutaActual = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $rutaActual = substr($rutaActual, strlen(BASE_PATH));
+$rutaActual = preg_replace('#^/?index\.php(?=/|$)#', '', $rutaActual) ?? $rutaActual;
 $esAdmin    = str_starts_with($rutaActual, '/admin');
 $esAuth     = in_array($rutaActual, ['/login', '/registro'], true);
 $esPortal   = !$esAdmin && !$esAuth;
@@ -49,10 +50,12 @@ $negocioSesion = Auth::negocio();
             <a class="side-item <?= str_starts_with($rutaActual, '/admin/servicios') ? 'is-active' : '' ?>" href="<?= url('admin/servicios') ?>">Servicios</a>
             <a class="side-item <?= str_starts_with($rutaActual, '/admin/disponibilidad') ? 'is-active' : '' ?>" href="<?= url('admin/disponibilidad') ?>">Disponibilidad</a>
             <a class="side-item <?= str_starts_with($rutaActual, '/admin/citas') ? 'is-active' : '' ?>" href="<?= url('admin/citas') ?>">Citas</a>
-            <span class="side-item is-soon">Reportes <em>Sprint 2</em></span>
-            <span class="side-item is-soon">Configuración <em>Sprint 2</em></span>
+            <a class="side-item <?= str_starts_with($rutaActual, '/admin/reportes') ? 'is-active' : '' ?>" href="<?= url('admin/reportes') ?>">Reportes</a>
+            <a class="side-item <?= str_starts_with($rutaActual, '/admin/usuarios') ? 'is-active' : '' ?>" href="<?= url('admin/usuarios') ?>">Usuarios</a>
+            <a class="side-item <?= str_starts_with($rutaActual, '/admin/configuracion') ? 'is-active' : '' ?>" href="<?= url('admin/configuracion') ?>">Configuración</a>
         </nav>
         <div class="side-footer">
+            <a class="side-link" href="<?= url('logout') ?>">Cambiar de usuario</a>
             <a class="side-link" target="_blank" rel="noopener" href="<?= url('negocio/' . e($negocioSesion['slug'] ?? '')) ?>">Ver portal del cliente ↗</a>
         </div>
     </aside>

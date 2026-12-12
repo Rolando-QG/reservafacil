@@ -84,13 +84,14 @@ final class Availability
 
         $duracion = (int)$serv['duracion_min'];
         $ahora = time();
+        $rejilla = ajuste_int('slot_minutos', SLOT_MINUTES) * 60;
         $libres = [];
 
         foreach (self::horariosDelDia($negocio, $fecha) as $bloque) {
             $ini = strtotime($fecha . ' ' . $bloque['hora_inicio']);
             $fin = strtotime($fecha . ' ' . $bloque['hora_fin']);
 
-            for ($t = $ini; $t + $duracion * 60 <= $fin; $t += SLOT_MINUTES * 60) {
+            for ($t = $ini; $t + $duracion * 60 <= $fin; $t += $rejilla) {
                 $finCita = $t + $duracion * 60;
                 if ($t < $ahora) {
                     continue;
