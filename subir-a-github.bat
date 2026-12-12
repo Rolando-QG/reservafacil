@@ -10,6 +10,7 @@ echo Guardando commit: %mensaje%
 git commit -m "%mensaje%"
 
 echo Subiendo a GitHub...
+git pull
 git push origin main
 
 echo.
