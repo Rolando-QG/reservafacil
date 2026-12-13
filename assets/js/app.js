@@ -205,6 +205,11 @@
       });
       var elegido = tarjetas.find(function (t) { return +t.dataset.id === seleccion.servicio; });
       $('#sum-servicio').textContent = elegido ? elegido.dataset.nombre : '—';
+
+      /* Sincroniza el campo oculto que viaja en el POST: sin esto el servidor
+         siempre recibía el servicio por defecto (Corte de caballero). */
+      if (elegido) $('#in-servicio').value = elegido.dataset.id;
+
       actualizarResumen();
       cargarHoras();
     }
@@ -329,6 +334,9 @@
 
     /* --- Envío con validación --- */
     formReserva.addEventListener('submit', function (ev) {
+      /* Redoble de seguridad: el campo oculto siempre refleja la última elección. */
+      if (seleccion.servicio) $('#in-servicio').value = seleccion.servicio;
+
       var errores = [];
 
       if (!seleccion.servicio) errores.push('Elige un servicio.');
